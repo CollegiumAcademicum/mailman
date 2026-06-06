@@ -21,7 +21,6 @@ import json
 import logging
 import logging.handlers
 import time
-import uvicorn
 from dataclasses import dataclass, field as _field
 from pathlib import Path
 from typing import Callable
@@ -1423,9 +1422,10 @@ class PostBot(BaseBot):
         await self.on_start()
 
         # Start the HTTP API server if a secret is configured.
-        api_server: uvicorn.Server | None = None
+        api_server = None  # uvicorn.Server when API is enabled
         api_task = None
         if self.config.webui_api_secret:
+            import uvicorn  # noqa: PLC0415
             from api.app import app  # noqa: PLC0415
             from api.context import set_bot  # noqa: PLC0415
 
