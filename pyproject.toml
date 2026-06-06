@@ -12,6 +12,7 @@ dependencies = [
     "croniter>=2.0",
     "dotenv>=0.9.9",
     "fastapi>=0.135.2",
+    "httpx>=0.28.0",
     "mattermostdriver>=7.3.2",
     "mmbot-framework",
     "pydantic-core>=2.41.5",
