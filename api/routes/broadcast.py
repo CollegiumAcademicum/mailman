@@ -2,7 +2,7 @@
 import logging
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from api.auth import verify_api_secret
 from api.context import get_bot
@@ -13,7 +13,7 @@ router = APIRouter()
 
 class BroadcastRequest(BaseModel):
     message: str
-    channel_ids: list[str]
+    channel_ids: list[str] = Field(..., min_length=1)
     sender: str = "Web Interface"
 
 

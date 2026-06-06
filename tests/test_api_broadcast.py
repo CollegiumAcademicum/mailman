@@ -1,5 +1,5 @@
 """Tests for POST /api/broadcast."""
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -103,3 +103,14 @@ def test_broadcast_wrong_secret_returns_401():
         headers={"Authorization": "Bearer wrong"},
     )
     assert resp.status_code == 401
+
+
+def test_broadcast_empty_channel_ids_returns_422():
+    set_bot(_make_bot())
+    client = TestClient(app)
+    resp = client.post(
+        "/api/broadcast",
+        json={"message": "Hello", "channel_ids": []},
+        headers={"Authorization": "Bearer test-secret"},
+    )
+    assert resp.status_code == 422
