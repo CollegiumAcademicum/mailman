@@ -21,6 +21,7 @@ import json
 import logging
 import logging.handlers
 import time
+import uvicorn
 from dataclasses import dataclass, field as _field
 from pathlib import Path
 from typing import Callable
@@ -1420,6 +1421,22 @@ class PostBot(BaseBot):
         cache-refresh loops.
         """
         await self.on_start()
+
+        # Start the HTTP API server if a secret is configured.
+        api_server: uvicorn.Server | None = None
+        api_task = None
+        if self.config.webui_api_secret:
+            from api.app import app  # noqa: PLC0415
+            from api.context import set_bot  # noqa: PLC0415
+
+            set_bot(self)
+            uv_config = uvicorn.Config(
+                app, host="0.0.0.0", port=8000, loop="none", log_level="warning"
+            )
+            api_server = uvicorn.Server(uv_config)
+            api_task = asyncio.create_task(api_server.serve())
+            logger.info("HTTP API server started on 0.0.0.0:8000.")
+
         cleanup_task = asyncio.create_task(self._session_cleanup_loop())
         cache_task = asyncio.create_task(self._cache_refresh_loop())
         scheduler_task = asyncio.create_task(
@@ -1451,6 +1468,15 @@ class PostBot(BaseBot):
             cleanup_task.cancel()
             cache_task.cancel()
             scheduler_task.cancel()
+
+            # Shut down HTTP API if it was started.
+            if api_server is not None and api_task is not None:
+                api_server.should_exit = True
+                try:
+                    await api_task
+                except asyncio.CancelledError:
+                    pass
+
             for task in (cleanup_task, cache_task, scheduler_task):
                 try:
                     await task
