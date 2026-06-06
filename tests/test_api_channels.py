@@ -72,10 +72,11 @@ def test_get_channels_individual_channels_deduped_and_sorted():
     resp = client.get("/api/channels", headers={"Authorization": "Bearer test-secret"})
     individual = resp.json()["individual_channels"]
     ids = [c["id"] for c in individual]
+    # All three unique IDs present (deduplication)
     assert set(ids) == {"id1", "id2", "id3"}
-    assert ids == sorted(ids, key=lambda i: next(
-        c["display_name"] for c in individual if c["id"] == i
-    ))
+    # Sorted by display_name: "Channel One" < "Channel Two" < "Private Channel"
+    names = [c["display_name"] for c in individual]
+    assert names == sorted(names)
 
 
 def test_get_channels_missing_auth_returns_401():
@@ -97,3 +98,21 @@ def test_get_channels_unconfigured_secret_returns_503():
     client = TestClient(app)
     resp = client.get("/api/channels", headers={"Authorization": "Bearer anything"})
     assert resp.status_code == 503
+
+
+def test_get_channels_empty_cache_uses_id_as_fallback():
+    bot = _make_bot()
+    # Simulate cache returning None (not yet populated)
+    bot.cache.get.return_value = None
+    set_bot(bot)
+    client = TestClient(app)
+    resp = client.get("/api/channels", headers={"Authorization": "Bearer test-secret"})
+    assert resp.status_code == 200
+    data = resp.json()
+    # Channels should still appear, falling back to ID as display_name and channel_name
+    channels = data["groups"]["Group A"]
+    assert len(channels) == 2
+    for ch in channels:
+        # When cache is empty, display_name and channel_name should fall back to id
+        assert ch["display_name"] == ch["id"]
+        assert ch["channel_name"] == ch["id"]
