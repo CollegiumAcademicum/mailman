@@ -1,4 +1,6 @@
 """Bearer token authentication dependency for the postbot HTTP API."""
+import hmac
+
 from fastapi import HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -15,10 +17,11 @@ def verify_api_secret(
     if not bot.config.webui_api_secret:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="API not configured (WEBUI_API_SECRET not set)",
+            detail="Service not available",
         )
-    if credentials.credentials != bot.config.webui_api_secret:
+    if not hmac.compare_digest(credentials.credentials, bot.config.webui_api_secret):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid API secret",
+            headers={"WWW-Authenticate": "Bearer"},
         )

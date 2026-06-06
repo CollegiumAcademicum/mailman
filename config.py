@@ -37,6 +37,9 @@ class PostBotConfig(BotConfig):
             becomes a schedulable task. Defaults to ``Path("tasks")``.
         scheduler_toml_path: Path to the TOML file mapping task names to cron
             expressions. Defaults to ``Path("scheduler.toml")``.
+        webui_api_secret: Secret used to authenticate requests from the webui.
+            Empty string disables the HTTP API. Set via ``WEBUI_API_SECRET`` in
+            ``.env``.
     """
 
     bot_log_channel_id: str = ""
