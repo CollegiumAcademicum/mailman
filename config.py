@@ -46,6 +46,7 @@ class PostBotConfig(BotConfig):
     channel_cache_ttl_seconds: int = 3600
     tasks_dir: Path = Path("tasks")
     scheduler_toml_path: Path = Path("scheduler.toml")
+    webui_api_secret: str = ""
 
     # To add a new field, add it here e.g.
     # new_field: str = "default_value"
